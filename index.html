@@ -1,0 +1,32 @@
+<!-- INCLUDE DEPENDENCY INSTALLER -->
+<!doctype html>
+<html>
+  <head>
+    <!-- Import Pyodide, Pyodide Setup, and Optional Libraries-->
+    <script src="https://cdn.jsdelivr.net/pyodide/v0.29.4/full/pyodide.js"></script> <!-- Required -->
+    <script src="pyodide-setup.js"></script>                                         <!-- Required for global use -->
+    <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>        <!-- Not needed, I used this to format the index.md files. -->
+  </head>
+
+  <body>
+    <p>
+      Choose the Problem:
+      <!-- Functionality Buttons -->
+      <button id="btn-add-two-numbers" type="button">Add Two Numbers</button>
+      <button id="btn-reverse-string" type="button">Reverse String</button>
+      <button id="btn-clear-page" type="button">Clear Page</button>
+    </p>
+
+    <!-- Page Divs -->
+    <div id="add-two-numbers"></div>
+    <div id="reverse-string"></div>
+    <div id="clear-page"></div>
+
+    <!-- Import EventHandler.js into index.html -->
+    <script src="EventHandler.js"></script>
+  </body>
+</html>
+
+
+
+
