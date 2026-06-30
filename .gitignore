@@ -10,9 +10,19 @@ __pycache__/
 *.pyo
 .venv/
 venv/
+#
+sort_json.py
+tmp.py
 
 # Java
 *.class
 target/
 build/
 .gradle/
+
+# JSON
+languages.json
+
+# Folders
+ide/
+judge0-v1.13.1.zip
