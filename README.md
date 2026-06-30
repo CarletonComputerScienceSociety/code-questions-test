@@ -1,29 +1,77 @@
-# Code Execution Question Spike
+# Judge0
+API: **https://ce.judge0.com/**
 
-## What this repo is
+## Goals
+* Self-host a Judge0 instance.
+* Submit a student's Python or Java submission alongside a test file.
+* Get back pass/fail results matching the JSON format in `SCHEMA.md`.
+* Understand what it takes to keep this running reliably.
 
-This is a time-boxed investigation prototype for adding code-execution question support to [questions.carletoncomputerscience.ca](https://questions.carletoncomputerscience.ca/). It is not production code and will not be deployed.
+## Findings
 
-Three approaches are being evaluated in parallel via spike tickets. Once viable options are identified, the chosen approach is migrated into the main Astro repo and this repo is archived. Nothing here is intended to be maintained long-term.
+1. **Setup complexity.**  
+ What does self-hosting Judge0 actually involve? Walk through what you did: prerequisites, how long it took, and what was confusing or poorly documented. Also note whether the public hosted API is a realistic alternative — cover any rate limits, cost, or data concerns.
 
-## Approaches under evaluation
+2. **Infrastructure requirements.**  
+What kind of server does Judge0 need to run comfortably? What happens during a busy period — say, 100 students submitting simultaneously during a lab? What does it mean for a volunteer society to own and operate this long-term: keeping it running, handling updates, dealing with abuse, cost of hosting?
 
-### (a) Pyodide — client-side Python execution
+***Docker Statistics***
+- Container CPU Usage: 12%/1200% (12 CPUs available)  
+With 20 runs, 200%/1200%
+- Container memory usage: 2.28GB/15.17GB
+- Compose stack:
+    - server (judge0/judge0:1.13.1)
+    - workers (judge0/judge0:1.13.1)  
+    *\* Additional worker nodes can be deployed to process code execution in parallel during traffic spikes*
+    - db (postgres:16.2)  
+    *\* Stores persistent configuration, submission records, and language metadata.*
+    - redis (redis:7.2.4)
 
-Pyodide runs CPython compiled to WebAssembly, executing Python entirely in the browser with no server involvement. The spike evaluates whether student-submitted Python functions can be loaded, executed against a test suite, and graded without any network round-trip. Key unknowns: bundle size, startup latency, and sandbox adequacy for an exam-adjacent context.
+3. **End-to-end latency.**  
+From submission sent to result received, how long does it take? Break it down: queue wait, execution time, API round-trip. What's the experience like for a student waiting on feedback?
 
-### (b) CheerpJ (or similar) — client-side Java execution
+4. **Question and submission workflow.**  
+A test file and the corresponding submission code can be appended together to execute the test suite using the user provided solution. The 200 OK Response will be JSON formatted to include:
+```
+{
+    "stdout": [Standard output of the program after execution],  
+    "time": [Program’s run time],  
+    "memory": [Memory used by the program after execution],
+    "stderr": [Standard error of the program after execution],
+    "token": [Unique submission token which can be used to get a specific submission],
+    "compile_output:" [Compiler output after compilation],
+    "message": [If submission status is Internal Error then this message comes from Judge0 itself, otherwise this is status message from isolate],
+    "status": [Submission status] 
+    {
+        "id": [The status code as listed in Statuses.md],
+        "description":[A description for the corresponding status code]
+    }
+}
+```
 
-CheerpJ compiles Java bytecode to WebAssembly/JavaScript, allowing Java programs to run in-browser. The spike evaluates whether student Java submissions can be compiled or pre-compiled and executed client-side with comparable grading semantics to the Python approach. Key unknowns: whether student code can be compiled in-browser or requires a pre-compilation step, runtime overhead, and JVM subset limitations.
-Other options may include TeaVM, QEMU-WASM, or something else. 
+5. **Time and memory limits.**  
+How are limits configured — per submission at request time, or set platform-wide? How does Judge0 surface timeouts and memory errors back through the API?
 
-### (c) Judge0 — server-side execution backend
+6. **Python and Java support.**  
+Confirm both languages work end-to-end. Run submissions/add-two-numbers/correct.py and submissions/add-two-numbers-java/correct.java through your instance and verify you get the expected output. Note any differences in how the two languages behave.
 
-Judge0 is an open-source code execution API that runs submissions in isolated containers server-side. The spike evaluates the integration complexity of setting up [Judge0](https://judge0.com/) (self-hosted), the latency and infrastructure overhead, the process of configuring questions on the platform, and the viability as a fallback for languages that cannot run client-side.
+### 🖥 How to demonstrate it
+Get a Judge0 instance running locally (Docker is fine) or use the public API for the demo.
 
----
+The demo should:
 
-The goal is to have either a way to mark both Python and Java questions fully locally in the user's browser, and/or to determine the Judge0 integration process and complexity. Python and Java are the two priority languages as they are used in the intro courses.
+1. Submit `submissions/add-two-numbers/correct.py` with the test file `questions/add-two-numbers/tests.py` to Judge0.
+2. Poll for or receive the result.
+3. Print the JSON output and a plain-text pass/fail verdict.
+4. Repeat with `wrong-answer.py` and `broken.py` to confirm the failure and error cases surface correctly.
+5. Repeat with the Java question (`submissions/add-two-numbers-java/`) to confirm Java works end-to-end.
+
+A simple script (Python, shell, or Node.js) hitting the Judge0 API is fine. No UI needed.
+
+Include a short written document covering your answers to the questions above, the actual latency numbers you measured, and a frank assessment of what it would take to keep this running as a volunteer-run service.
+
+### ✅ Is it usable for our case?
+Determine yes, no, or yes with caveats. If caveats, list the important ones. This is the main thing the team needs from this ticket.
 
 ## Repo contents
 
@@ -32,15 +80,3 @@ The goal is to have either a way to mark both Python and Java questions fully lo
 | [SCHEMA.md](SCHEMA.md) | Question format specification |
 | [questions/](questions/) | Example questions in the defined schema |
 | [submissions/](submissions/) | Sample student submissions used to test grading logic |
-
-## What is deliberately NOT here yet
-
-The following are out of scope until spike options have been evaluated and a direction is chosen:
-
-- A code editor (Monaco, CodeMirror, or otherwise)
-- A UI shell or any frontend scaffolding
-- A shared runner interface or abstraction layer
-- Integration with the main Astro site
-- Styling of any kind
-
-Spike authors should ideally not build any of the above. The purpose of each spike is narrow: determine whether the execution approach works and what its constraints are. UI and integration work follows after a direction is picked.
