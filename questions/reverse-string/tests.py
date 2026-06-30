@@ -1,5 +1,4 @@
 import json
-import solution
 
 results = {"passed": 0, "failed": 0, "failures": []}
 
@@ -13,11 +12,11 @@ def run(name, got, expected):
             "message": f"expected {repr(expected)} got {repr(got)}",
         })
 
-run("test_empty",      solution.reverse(""),        "")
-run("test_single",     solution.reverse("a"),       "a")
-run("test_normal",     solution.reverse("hello"),   "olleh")
-run("test_palindrome", solution.reverse("racecar"), "racecar")
-run("test_unicode",    solution.reverse("café"),    "éfac")
+run("test_empty",      reverse(""),        "")
+run("test_single",     reverse("a"),       "a")
+run("test_normal",     reverse("hello"),   "olleh")
+run("test_palindrome", reverse("racecar"), "racecar")
+run("test_unicode",    reverse("café"),    "éfac")
 
 print(json.dumps(results))
 exit(results["failed"])
